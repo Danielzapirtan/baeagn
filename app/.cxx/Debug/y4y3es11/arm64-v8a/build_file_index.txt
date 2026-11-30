@@ -1,1 +1,1 @@
-/home/demo/code/Danielzapirtan/baeagn/app/src/main/cpp/CMakeLists.txt
+/home/daniel/code/Danielzapirtan/baeagn/app/src/main/cpp/CMakeLists.txt

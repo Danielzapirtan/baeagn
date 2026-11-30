@@ -8,10 +8,10 @@
 		},
 		"paths" : 
 		{
-			"cmake" : "/home/demo/Android/Sdk/cmake/3.22.1/bin/cmake",
-			"cpack" : "/home/demo/Android/Sdk/cmake/3.22.1/bin/cpack",
-			"ctest" : "/home/demo/Android/Sdk/cmake/3.22.1/bin/ctest",
-			"root" : "/home/demo/Android/Sdk/cmake/3.22.1/share/cmake-3.22"
+			"cmake" : "/home/daniel/Android/Sdk/cmake/3.22.1/bin/cmake",
+			"cpack" : "/home/daniel/Android/Sdk/cmake/3.22.1/bin/cpack",
+			"ctest" : "/home/daniel/Android/Sdk/cmake/3.22.1/bin/ctest",
+			"root" : "/home/daniel/Android/Sdk/cmake/3.22.1/share/cmake-3.22"
 		},
 		"version" : 
 		{
@@ -26,7 +26,7 @@
 	"objects" : 
 	[
 		{
-			"jsonFile" : "codemodel-v2-3cbface7ef53b56dd9e8.json",
+			"jsonFile" : "codemodel-v2-4f20e3f79b16f9b90f8f.json",
 			"kind" : "codemodel",
 			"version" : 
 			{
@@ -35,7 +35,7 @@
 			}
 		},
 		{
-			"jsonFile" : "cache-v2-b9c33048ba5235360f29.json",
+			"jsonFile" : "cache-v2-358abb53e99ae7763869.json",
 			"kind" : "cache",
 			"version" : 
 			{
@@ -44,7 +44,7 @@
 			}
 		},
 		{
-			"jsonFile" : "cmakeFiles-v1-87bc5667a6504ddc0c9b.json",
+			"jsonFile" : "cmakeFiles-v1-141ebd8f1e3224f24bf3.json",
 			"kind" : "cmakeFiles",
 			"version" : 
 			{
@@ -59,7 +59,7 @@
 		{
 			"cache-v2" : 
 			{
-				"jsonFile" : "cache-v2-b9c33048ba5235360f29.json",
+				"jsonFile" : "cache-v2-358abb53e99ae7763869.json",
 				"kind" : "cache",
 				"version" : 
 				{
@@ -69,7 +69,7 @@
 			},
 			"cmakeFiles-v1" : 
 			{
-				"jsonFile" : "cmakeFiles-v1-87bc5667a6504ddc0c9b.json",
+				"jsonFile" : "cmakeFiles-v1-141ebd8f1e3224f24bf3.json",
 				"kind" : "cmakeFiles",
 				"version" : 
 				{
@@ -79,7 +79,7 @@
 			},
 			"codemodel-v2" : 
 			{
-				"jsonFile" : "codemodel-v2-3cbface7ef53b56dd9e8.json",
+				"jsonFile" : "codemodel-v2-4f20e3f79b16f9b90f8f.json",
 				"kind" : "codemodel",
 				"version" : 
 				{

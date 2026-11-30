@@ -1,4 +1,4 @@
-# Install script for directory: /home/demo/code/Danielzapirtan/baeagn/app/src/main/cpp
+# Install script for directory: /home/daniel/code/Danielzapirtan/baeagn/app/src/main/cpp
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -39,7 +39,7 @@ endif()
 
 # Set default install directory permissions.
 if(NOT DEFINED CMAKE_OBJDUMP)
-  set(CMAKE_OBJDUMP "/home/demo/Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump")
+  set(CMAKE_OBJDUMP "/home/daniel/Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump")
 endif()
 
 if(CMAKE_INSTALL_COMPONENT)
@@ -50,5 +50,5 @@ endif()
 
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
-file(WRITE "/home/demo/code/Danielzapirtan/baeagn/app/.cxx/Debug/y4y3es11/x86_64/${CMAKE_INSTALL_MANIFEST}"
+file(WRITE "/home/daniel/code/Danielzapirtan/baeagn/app/.cxx/Debug/y4y3es11/x86_64/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")

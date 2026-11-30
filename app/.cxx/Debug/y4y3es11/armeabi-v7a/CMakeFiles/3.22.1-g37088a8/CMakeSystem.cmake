@@ -1,9 +1,9 @@
-set(CMAKE_HOST_SYSTEM "Linux-6.6.139-antix.1-amd64-smp")
+set(CMAKE_HOST_SYSTEM "Linux-7.3.0-11-generic")
 set(CMAKE_HOST_SYSTEM_NAME "Linux")
-set(CMAKE_HOST_SYSTEM_VERSION "6.6.139-antix.1-amd64-smp")
+set(CMAKE_HOST_SYSTEM_VERSION "7.3.0-11-generic")
 set(CMAKE_HOST_SYSTEM_PROCESSOR "x86_64")
 
-include("/home/demo/Android/Sdk/ndk/27.0.12077973/build/cmake/android.toolchain.cmake")
+include("/home/daniel/Android/Sdk/ndk/27.0.12077973/build/cmake/android.toolchain.cmake")
 
 set(CMAKE_SYSTEM "Android-1")
 set(CMAKE_SYSTEM_NAME "Android")

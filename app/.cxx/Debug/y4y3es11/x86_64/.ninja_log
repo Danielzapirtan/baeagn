@@ -1,3 +1,3 @@
 # ninja log v5
-0	371	1791094738958017698	CMakeFiles/baeagn.dir/engine_jni.c.o	9b4c4873c7e25193
-371	387	1791094738976017698	/home/demo/code/Danielzapirtan/baeagn/app/build/intermediates/cxx/Debug/y4y3es11/obj/x86_64/libbaeagn.so	cf3dacd6f4c3922c
+0	538	1796009937164415367	CMakeFiles/baeagn.dir/engine_jni.c.o	dc26864b113d1183
+538	561	1796009937189415484	/home/daniel/code/Danielzapirtan/baeagn/app/build/intermediates/cxx/Debug/y4y3es11/obj/x86_64/libbaeagn.so	b848327c30181be1

@@ -2,7 +2,7 @@
 	"artifacts" : 
 	[
 		{
-			"path" : "/home/demo/code/Danielzapirtan/baeagn/app/build/intermediates/cxx/Debug/y4y3es11/obj/x86/libbaeagn.so"
+			"path" : "/home/daniel/code/Danielzapirtan/baeagn/app/build/intermediates/cxx/Debug/y4y3es11/obj/arm64-v8a/libbaeagn.so"
 		}
 	],
 	"backtrace" : 1,
@@ -69,7 +69,7 @@
 			],
 			"sysroot" : 
 			{
-				"path" : "/home/demo/Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+				"path" : "/home/daniel/Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
 			}
 		}
 	],
@@ -95,7 +95,7 @@
 		"language" : "C",
 		"sysroot" : 
 		{
-			"path" : "/home/demo/Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
+			"path" : "/home/daniel/Android/Sdk/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
 		}
 	},
 	"name" : "baeagn",
