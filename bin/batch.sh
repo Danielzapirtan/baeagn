@@ -19,7 +19,7 @@ COUNT=$(jq '.games | length' $HOME/games1.txt)
 [ $COUNT -gt 0 ] || exit 0
 COUNTF=$COUNT
 PAR=4
-ST=150
+ST=7200
 if [ $COUNTF -lt $PAR ]; then
 	PAR=$COUNTF
 fi
