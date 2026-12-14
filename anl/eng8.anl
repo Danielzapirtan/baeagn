@@ -49,3 +49,10 @@ Best variation: a2a4 f7f6 f2f4 f6xe5 f4xe5 ♕d8h4+ ♔e1e2 ♕h4h5+ g2g4
 Elapsed: 83.11
 NPS: 3907002
 
+Depth: 9
+Evaluation: 0.26
+Branching factor: 11.47
+Best variation: f2f4 f7f5 h3h4 h7h5 ♗c1e3 ♕d8b6 ♕d1f3 ♕b6b4 ♗f1d3 ♔e8e7 
+Elapsed: 791.66
+NPS: 4339010
+
