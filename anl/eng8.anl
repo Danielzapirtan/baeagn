@@ -1,0 +1,51 @@
+Processing start.pgn
+
+1 game matched out of 1.
+8 r  n  b  q  k  .  n  r 
+7 p  p  .  .  .  p  b  p 
+6 .  .  p  .  p  .  p  . 
+5 .  .  .  p  P  .  .  . 
+4 .  .  .  P  .  .  .  . 
+3 .  .  N  .  .  .  .  P 
+2 P  P  P  .  .  P  P  . 
+1 R  .  B  Q  K  B  N  R 
+  a  b  c  d  e  f  g  h
+
+8 r  n  b  q  k  .  n  r 
+7 p  p  .  .  .  p  b  p 
+6 .  .  p  .  p  .  p  . 
+5 .  .  .  p  P  .  .  . 
+4 .  .  .  P  .  .  .  . 
+3 .  .  N  .  .  .  .  P 
+2 P  P  P  .  .  P  P  . 
+1 R  .  B  Q  K  B  N  R 
+  a  b  c  d  e  f  g  h
+
+Depth: 5
+Evaluation: 0.25
+Branching factor: 18.90
+Best variation: b2b4 ♕d8e7 ♗c1f4 b7b5 f2f3 ♕e7d7 
+Elapsed: 0.76
+NPS: 3173971
+
+Depth: 6
+Evaluation: 0.25
+Branching factor: 14.38
+Best variation: a2a4 f7f6 a4a5 f6xe5 d4xe5 ♗g7xe5 
+Elapsed: 2.36
+NPS: 3745661
+
+Depth: 7
+Evaluation: 0.26
+Branching factor: 13.17
+Best variation: h3h4 f7f6 f2f4 f6xe5 f4xe5 h7h5 ♗c1g5 ♕d8c7 
+Elapsed: 16.59
+NPS: 4143726
+
+Depth: 8
+Evaluation: 0.18
+Branching factor: 11.59
+Best variation: a2a4 f7f6 f2f4 f6xe5 f4xe5 ♕d8h4+ ♔e1e2 ♕h4h5+ g2g4 
+Elapsed: 83.11
+NPS: 3907002
+

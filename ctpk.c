@@ -33,7 +33,7 @@
 #define _SORT
 #define _PVSEARCH
 #define _SVP
-#define _CAND7
+#undef _CAND7
 #undef _CAND250
 #define _CANDCUT (200)
 #undef _Q0BLK // For opening phase, block Queen's moves at node root
@@ -406,7 +406,7 @@ VALUE eval(BOARD board, LEVEL level)
         update(&elapsed);
         double delapsed = dclock(&elapsed);
 	if (gmode == GO)
-	if (delapsed > 21500.0)
+	if (delapsed > 432000)
 		exit(0);
     }
     for (y = 0; y < 8; y++)

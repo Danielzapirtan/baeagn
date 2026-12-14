@@ -290,11 +290,11 @@ if __name__ == '__main__':
     print("-" * 40)
     
     searcher = PGNSearcher('.')
-    all_games = searcher.load_all_games(['base/sea.pgn'])
+    all_games = searcher.load_all_games(['base/games.pgn'])
     print(f"Total games loaded: {len(all_games)}")
     filter_obj = PGNFilter(all_games)
     #str = input('Introduceți primele mutări: ')
-    str='6.Be3 e5'
+    str='1.e4 g6 2.d4 Bg7'
     results = filter_obj.filter_by_moves(str)
-    PGNExporter.export_games(results, 'base/best_12_0.pgn')
+    PGNExporter.export_games(results, 'base/gamesd4Bg7.pgn')
     print(len(results))
