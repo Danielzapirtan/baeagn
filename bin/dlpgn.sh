@@ -26,9 +26,15 @@ while true; do
 	if [ x"$myurl" = x"$myurlc" ]; then
 		fen=$(jq -r .games[$n].fen /tmp/games.txt)
 		echo $fen >start.fen
-		jq -c .games[$n].white /tmp/games.txt
-		jq -c .games[$n].black /tmp/games.txt
-		jq -c .games[$n].rules /tmp/games.txt
+		white=$(jq -r ".games[$n].white | split(\"/\")[-1]" /tmp/games.txt)
+		black=$(jq -r ".games[$n].black | split(\"/\")[-1]" /tmp/games.txt)
+		if [ "${white,,}" = "${USERNAME,,}" ]; then
+			opponent=$black
+		else
+			opponent=$white
+		fi
+		printf 'White: %s\nBlack: %s\nOpponent: %s\n' "$white" "$black" "$opponent"
+		jq -r ".games[$n].rules" /tmp/games.txt
 		exit 0
 	fi
 	n=$(($n + 1))

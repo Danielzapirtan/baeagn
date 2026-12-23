@@ -1,4 +1,7 @@
-name: Chess Two Pass
+name: Chess Two Pass (150s)
+
+env:
+  CPU_SECONDS: 150
 
 on:
   workflow_dispatch:
@@ -13,7 +16,7 @@ permissions:
 
 jobs:
   first-search:
-    name: First 15,000-second search
+    name: First 150-second search
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -43,16 +46,19 @@ jobs:
           esac
 
           fisher=false sh bin/dlpgn.sh "$GAME_INDEX" >game-fetch.log
+          cat game-fetch.log
           test -s start.fen
           cp start.fen initial.fen
           _ICCF=0 _NOEDIT=2 _CHESS960=0 sh bin/build.sh
 
           set +e
-          ulimit -t 150
+          ulimit -t "$CPU_SECONDS"
           ./baeagn go-uci >first-search.log 2>&1
           engine_status=$?
           set -e
-          if [ "$engine_status" -ne 0 ] && [ "$engine_status" -ne 152 ]; then
+          if [ "$engine_status" -ne 0 ] &&
+             [ "$engine_status" -ne 137 ] &&
+             [ "$engine_status" -ne 152 ]; then
             cat first-search.log
             exit "$engine_status"
           fi
@@ -62,6 +68,9 @@ jobs:
             cat first-search.log
             echo "No best move was emitted by the first search" >&2
             exit 1
+          fi
+          if [ "$engine_status" -eq 137 ]; then
+            echo "Engine was killed at the CPU limit; continuing with its last completed move: $best_move"
           fi
           python bin/apply_uci.py initial.fen "$best_move" >next.fen
           test -s next.fen
@@ -74,10 +83,11 @@ jobs:
             initial.fen
             next.fen
             first-search.log
+            game-fetch.log
           if-no-files-found: error
 
   second-search:
-    name: Second 15,000-second search
+    name: Second 150-second search
     needs: first-search
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -100,13 +110,23 @@ jobs:
       - name: Search resulting position
         run: |
           set +e
-          ulimit -t 150
-          ./baeagn go >second-search.log 2>&1
+          ulimit -t "$CPU_SECONDS"
+          ./baeagn go-uci >second-search.log 2>&1
           engine_status=$?
           set -e
-          if [ "$engine_status" -ne 0 ] && [ "$engine_status" -ne 152 ]; then
+          if [ "$engine_status" -ne 0 ] &&
+             [ "$engine_status" -ne 137 ] &&
+             [ "$engine_status" -ne 152 ]; then
             cat second-search.log
             exit "$engine_status"
+          fi
+          if ! grep -q '^BESTMOVE ' second-search.log; then
+            cat second-search.log
+            echo "No completed search depth was recorded in the second search" >&2
+            exit 1
+          fi
+          if [ "$engine_status" -eq 137 ]; then
+            echo "Engine was killed at the CPU limit after recording a completed search depth"
           fi
           tail -n 10 second-search.log
 

@@ -50,7 +50,7 @@
   gh workflow run pgn.yml
   ```
 
-  `batch.sh` without an argument retains the legacy batch behavior. `two-pass` dispatches one workflow run per Chess.com game; its sequential jobs each allow 15,000 CPU seconds, and pass the first search's legal best move to the second job as a new FEN. The workflow must be present on the default branch and the selected ref must be pushed. `legacy` explicitly selects the previous behavior. The other workflows install dependencies and run the engine with a process timeout. `bench.yml` is the Chess.com standard-engine benchmark; `pgn.yml` iterates named PGN files and records output under `anl/`.
+  `batch.sh` without an argument retains the legacy batch behavior. `two-pass` dispatches one workflow run per Chess.com game, capped at 20 per invocation. Its sequential jobs each use a 150 CPU-second limit and pass the first search's legal best move to the second job as a new FEN. Exit 137 is treated as a forced CPU-limit stop only if a completed best move was recorded. The workflow must be present on the default branch and the selected ref must be pushed. `legacy` explicitly selects the previous behavior. The other workflows install dependencies and run the engine with a process timeout. `bench.yml` is the Chess.com standard-engine benchmark; `pgn.yml` iterates named PGN files and records output under `anl/`.
 - To smoke-check a one-off PGN, copy it to `start.pgn`, build `_NOEDIT=1`, and run `./baeagn go >anl/one.anl 2>&1`.
 
 ## Architecture

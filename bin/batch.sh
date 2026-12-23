@@ -19,6 +19,11 @@ if [ "$MODE" = two-pass ]; then
     echo "No games to process"
     exit 0
   fi
+  WORKFLOW_LIMIT=20
+  if [ "$COUNT" -gt "$WORKFLOW_LIMIT" ]; then
+    echo "Found $COUNT games; limiting this batch to the first $WORKFLOW_LIMIT"
+    COUNT=$WORKFLOW_LIMIT
+  fi
 
   REF=$(git branch --show-current)
   if [ -z "$REF" ]; then
