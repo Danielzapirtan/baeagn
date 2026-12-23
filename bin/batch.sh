@@ -32,7 +32,7 @@ if [ "$MODE" = two-pass ]; then
   fi
   [ $COUNT -lt 20 ] || COUNT=20
   for ((game_index = 0; game_index < $COUNT; game_index++)); do
-    gh workflow run two-pass.yml --ref "$REF" \
+    gh workflow run four-pass.yml --ref "$REF" \
       --field "game_index=$game_index"
     if (( (game_index + 1) % NPROCESSORS == 0 )); then
       sleep 5
