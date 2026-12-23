@@ -28,7 +28,7 @@ while true; do
 		echo $fen >start.fen
 		white=$(jq -r ".games[$n].white | split(\"/\")[-1]" /tmp/games.txt)
 		black=$(jq -r ".games[$n].black | split(\"/\")[-1]" /tmp/games.txt)
-		if [ "${white,,}" = "${USERNAME,,}" ]; then
+		if [ x"${white}" = x"${USERNAME}" ]; then
 			opponent=$black
 		else
 			opponent=$white
