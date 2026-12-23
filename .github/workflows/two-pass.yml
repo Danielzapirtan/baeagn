@@ -48,7 +48,7 @@ jobs:
           _ICCF=0 _NOEDIT=2 _CHESS960=0 sh bin/build.sh
 
           set +e
-          ulimit -t 15000
+          ulimit -t 150
           ./baeagn go-uci >first-search.log 2>&1
           engine_status=$?
           set -e
@@ -100,7 +100,7 @@ jobs:
       - name: Search resulting position
         run: |
           set +e
-          ulimit -t 15000
+          ulimit -t 150
           ./baeagn go >second-search.log 2>&1
           engine_status=$?
           set -e
