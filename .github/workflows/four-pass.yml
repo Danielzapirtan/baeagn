@@ -1,4 +1,4 @@
-name: Chess Four Pass (1500s per job)
+name: Chess Four Pass (15000s per job)
 
 env:
   CPU_SECONDS: 15000
