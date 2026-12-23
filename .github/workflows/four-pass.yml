@@ -1,4 +1,4 @@
-name: Chess Two Pass (150s)
+name: Chess Four Pass (1500s per job)
 
 env:
   CPU_SECONDS: 1500
@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  first-search:
-    name: First 150-second search
+  root-candidates:
+    name: Find two root candidates
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -36,7 +36,7 @@ jobs:
       - name: Install chess position helper
         run: python -m pip install python-chess
 
-      - name: Fetch position and search
+      - name: Search root and record two candidates
         env:
           GAME_INDEX: ${{ inputs.game_index }}
         run: |
@@ -53,86 +53,231 @@ jobs:
 
           set +e
           ulimit -t "$CPU_SECONDS"
-          ./baeagn go-uci >first-search.log 2>&1
+          ./baeagn go-two >root-search.log 2>&1
           engine_status=$?
           set -e
           if [ "$engine_status" -ne 0 ] &&
              [ "$engine_status" -ne 137 ] &&
              [ "$engine_status" -ne 152 ]; then
-            cat first-search.log
+            cat root-search.log
             exit "$engine_status"
           fi
 
-          best_move=$(sed -n 's/^BESTMOVE //p' first-search.log | tail -n 1)
-          if [ -z "$best_move" ] || [ "$best_move" = none ]; then
-            cat first-search.log
-            echo "No best move was emitted by the first search" >&2
+          candidate_1=$(awk '$1 == "ROOT_CANDIDATE" && $2 == 1 { move = $3 } END { print move }' root-search.log)
+          candidate_2=$(awk '$1 == "ROOT_CANDIDATE" && $2 == 2 { move = $3 } END { print move }' root-search.log)
+          score_1=$(awk '$1 == "ROOT_CANDIDATE" && $2 == 1 { score = $4 } END { print score }' root-search.log)
+          score_2=$(awk '$1 == "ROOT_CANDIDATE" && $2 == 2 { score = $4 } END { print score }' root-search.log)
+          if [ -z "$candidate_1" ] || [ -z "$candidate_2" ] ||
+             [ -z "$score_1" ] || [ -z "$score_2" ]; then
+            cat root-search.log
+            echo "Search did not record two completed root candidates" >&2
             exit 1
           fi
           if [ "$engine_status" -eq 137 ]; then
-            echo "Engine was killed at the CPU limit; continuing with its last completed move: $best_move"
+            echo "Engine reached the CPU limit; using the last completed top-two result"
           fi
-          python bin/apply_uci.py initial.fen "$best_move" >next.fen
-          test -s next.fen
+          printf '%s\n' "$candidate_1" >candidate-1.uci
+          printf '%s\n' "$candidate_2" >candidate-2.uci
+          printf '%s\n' "$score_1" >candidate-1.score
+          printf '%s\n' "$score_2" >candidate-2.score
+          printf 'Root candidate 1: %s (%s)\nRoot candidate 2: %s (%s)\n' \
+            "$candidate_1" "$score_1" "$candidate_2" "$score_2"
 
-      - name: Save resulting position
+      - name: Save root candidates
         uses: actions/upload-artifact@v4
         with:
-          name: next-position
+          name: root-candidates
           path: |
             initial.fen
-            next.fen
-            first-search.log
+            candidate-1.uci
+            candidate-2.uci
+            candidate-1.score
+            candidate-2.score
+            root-search.log
             game-fetch.log
           if-no-files-found: error
 
-  second-search:
-    name: Second 150-second search
-    needs: first-search
+  opponent-reply:
+    name: Search opponent reply to candidate 1
+    needs: root-candidates
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Download resulting position
+      - name: Download root candidates
         uses: actions/download-artifact@v4
         with:
-          name: next-position
+          name: root-candidates
 
-      - name: Install dependencies and build
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install chess position helper
+        run: python -m pip install python-chess
+
+      - name: Search and apply opponent reply
         run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc
-          cp next.fen start.fen
+          set -eu
+          candidate_1=$(cat candidate-1.uci)
+          python bin/apply_uci.py initial.fen "$candidate_1" >after-candidate-1.fen
+          cp after-candidate-1.fen start.fen
           _ICCF=0 _NOEDIT=2 _CHESS960=0 sh bin/build.sh
 
-      - name: Search resulting position
-        run: |
           set +e
           ulimit -t "$CPU_SECONDS"
-          ./baeagn go-uci >second-search.log 2>&1
+          ./baeagn go-uci >opponent-search.log 2>&1
           engine_status=$?
           set -e
           if [ "$engine_status" -ne 0 ] &&
              [ "$engine_status" -ne 137 ] &&
              [ "$engine_status" -ne 152 ]; then
-            cat second-search.log
+            cat opponent-search.log
             exit "$engine_status"
           fi
-          if ! grep -q '^BESTMOVE ' second-search.log; then
-            cat second-search.log
-            echo "No completed search depth was recorded in the second search" >&2
+          opponent_reply=$(sed -n 's/^BESTMOVE //p' opponent-search.log | tail -n 1)
+          if [ -z "$opponent_reply" ] || [ "$opponent_reply" = none ]; then
+            cat opponent-search.log
+            echo "No completed opponent reply was recorded" >&2
             exit 1
           fi
           if [ "$engine_status" -eq 137 ]; then
-            echo "Engine was killed at the CPU limit after recording a completed search depth"
+            echo "Engine reached the CPU limit after recording a completed reply"
           fi
-          tail -n 10 second-search.log
+          python bin/apply_uci.py after-candidate-1.fen "$opponent_reply" >after-reply.fen
+          printf '%s\n' "$opponent_reply" >opponent-reply.uci
 
-      - name: Save second search output
+      - name: Save opponent reply position
         uses: actions/upload-artifact@v4
         with:
-          name: second-search-${{ inputs.game_index }}
-          path: second-search.log
+          name: after-opponent-reply
+          path: |
+            initial.fen
+            candidate-1.uci
+            candidate-2.uci
+            candidate-1.score
+            candidate-2.score
+            after-reply.fen
+            opponent-reply.uci
+            opponent-search.log
+            root-search.log
           if-no-files-found: error
+
+  our-continuation:
+    name: Search our continuation
+    needs: opponent-reply
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download opponent reply position
+        uses: actions/download-artifact@v4
+        with:
+          name: after-opponent-reply
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install chess position helper
+        run: python -m pip install python-chess
+
+      - name: Search our move and create variation leaf
+        run: |
+          set -eu
+          cp after-reply.fen start.fen
+          _ICCF=0 _NOEDIT=2 _CHESS960=0 sh bin/build.sh
+
+          set +e
+          ulimit -t "$CPU_SECONDS"
+          ./baeagn go-uci >our-search.log 2>&1
+          engine_status=$?
+          set -e
+          if [ "$engine_status" -ne 0 ] &&
+             [ "$engine_status" -ne 137 ] &&
+             [ "$engine_status" -ne 152 ]; then
+            cat our-search.log
+            exit "$engine_status"
+          fi
+          our_move=$(sed -n 's/^BESTMOVE //p' our-search.log | tail -n 1)
+          our_score=$(sed -n 's/^BESTSCORE //p' our-search.log | tail -n 1)
+          if [ -z "$our_move" ] || [ "$our_move" = none ] ||
+             [ -z "$our_score" ]; then
+            cat our-search.log
+            echo "No completed move and score were recorded for our continuation" >&2
+            exit 1
+          fi
+          if [ "$engine_status" -eq 137 ]; then
+            echo "Engine reached the CPU limit after recording a completed move and score"
+          fi
+          python bin/apply_uci.py after-reply.fen "$our_move" >variation-leaf.fen
+          printf '%s\n' "$our_move" >our-move.uci
+          printf '%s\n' "$our_score" >our-score.txt
+
+      - name: Save continuation
+        uses: actions/upload-artifact@v4
+        with:
+          name: variation-leaf
+          path: |
+            initial.fen
+            candidate-1.uci
+            candidate-2.uci
+            candidate-1.score
+            candidate-2.score
+            opponent-reply.uci
+            our-move.uci
+            our-score.txt
+            variation-leaf.fen
+            our-search.log
+            root-search.log
+          if-no-files-found: error
+
+  compare-leaves:
+    name: Compare leaves and choose root move
+    needs: our-continuation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download variation leaf
+        uses: actions/download-artifact@v4
+        with:
+          name: variation-leaf
+
+      - name: Compare from the opponent's perspective
+        run: |
+          set -eu
+          candidate_1=$(cat candidate-1.uci)
+          candidate_2=$(cat candidate-2.uci)
+          opponent_reply=$(cat opponent-reply.uci)
+          our_move=$(cat our-move.uci)
+          candidate_2_root_score=$(cat candidate-2.score)
+          variation_root_score=$(cat our-score.txt)
+
+          candidate_2_opponent_score=$((-candidate_2_root_score))
+          variation_opponent_score=$((-variation_root_score))
+
+          printf 'Extended variation: %s %s %s\n' \
+            "$candidate_1" "$opponent_reply" "$our_move"
+          printf 'Variation leaf, opponent perspective: %s\n' \
+            "$variation_opponent_score"
+          printf 'Candidate 2 leaf: %s, opponent perspective: %s\n' \
+            "$candidate_2" "$candidate_2_opponent_score"
+
+          if [ "$variation_root_score" -ge "$candidate_2_root_score" ]; then
+            selected_move=$candidate_1
+            selected_score=$variation_root_score
+            selected_line="$candidate_1 $opponent_reply $our_move"
+          else
+            selected_move=$candidate_2
+            selected_score=$candidate_2_root_score
+            selected_line=$candidate_2
+          fi
+
+          printf 'SELECTED_ROOT_MOVE %s\n' "$selected_move"
+          printf 'SELECTED_LINE %s\n' "$selected_line"
+          printf 'INHERITED_SCORE_ROOT_PERSPECTIVE %s\n' "$selected_score"
