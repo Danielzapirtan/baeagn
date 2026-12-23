@@ -180,25 +180,37 @@ typedef enum {
 MODES gmode = NONE;
 s5 exit_code = 0;
 static int uci_output = 0;
+static int two_candidate_output = 0;
+static MOVE root_candidate_moves[2];
+static VALUE root_candidate_values[2];
+static int root_candidate_count = 0;
 
-static void show_uci_move(MOVE move, BOARD board, int side_to_move)
+static void format_uci_move(MOVE move, BOARD board, int side_to_move,
+    char *buf)
 {
     int from_rank = side_to_move ? 8 - move[0] : move[0] + 1;
     int to_rank = side_to_move ? 8 - move[2] : move[2] + 1;
 
-    printf("BESTMOVE %c%d%c%d",
+    int len = sprintf(buf, "%c%d%c%d",
         'a' + move[1], from_rank, 'a' + move[3], to_rank);
     if (board[move[0]][move[1]] == _WP &&
         move[0] == 6 && move[2] == 7) {
         switch (abs(move[4])) {
-        case 2: putchar('n'); break;
-        case 3: putchar('b'); break;
-        case 4: putchar('r'); break;
-        case 5: putchar('q'); break;
+        case 2: buf[len++] = 'n'; break;
+        case 3: buf[len++] = 'b'; break;
+        case 4: buf[len++] = 'r'; break;
+        case 5: buf[len++] = 'q'; break;
         default: break;
         }
     }
-    putchar('\n');
+    buf[len] = '\0';
+}
+
+static void show_uci_move(MOVE move, BOARD board, int side_to_move)
+{
+    char buf[8];
+    format_uci_move(move, board, side_to_move, buf);
+    printf("BESTMOVE %s\n", buf);
 }
 
 int analysis(void)
@@ -292,6 +304,17 @@ int analysis(void)
 	        show_uci_move(best_move, start, stm % 2);
 	    else
 	        puts("BESTMOVE none");
+	    printf("BESTSCORE %d\n", (int) tree->best);
+	    fflush(stdout);
+	}
+	if (two_candidate_output && root_candidate_count > 0) {
+	    for (i = 0; i < root_candidate_count; i++) {
+	        char candidate_uci[8];
+	        format_uci_move(root_candidate_moves[i], start, stm % 2,
+	            candidate_uci);
+	        printf("ROOT_CANDIDATE %u %s %d\n", i + 1,
+	            candidate_uci, (int) root_candidate_values[i]);
+	    }
 	    fflush(stdout);
 	}
     }
@@ -323,6 +346,8 @@ VALUE search(TREE *tree_, LEVEL level, LEVEL depth)
     TREE *ntree;
     VALUE value;
     tree = &tree_[level];
+    if (two_candidate_output && tree_ == treea && level == 0)
+        root_candidate_count = 0;
     value = eval(tree->curr_board, level);
     if (newpv)
 	tree->bl_len = 0;
@@ -352,7 +377,7 @@ VALUE search(TREE *tree_, LEVEL level, LEVEL depth)
         makemove(tree->curr_board, tree->curr_move, tree->next_board);
         copy_board(tree->next_board, ntree->curr_board);
 #ifdef _SVP
-        if (depth)
+        if (depth && !two_candidate_output)
         if (level < 1)
         if (tree->curr_index) {
             ntree->level = tree->level + 1;
@@ -366,9 +391,34 @@ VALUE search(TREE *tree_, LEVEL level, LEVEL depth)
 #endif
         ntree->level = tree->level + 1;
         ntree->depth = tree->depth - 1;
-        ntree->alpha = -(tree->beta);
-        ntree->beta = -(tree->alpha);
+        if (two_candidate_output && tree_ == treea && level == 0) {
+            ntree->alpha = -_MAXVALUE;
+            ntree->beta = _MAXVALUE;
+        } else {
+            ntree->alpha = -(tree->beta);
+            ntree->beta = -(tree->alpha);
+        }
         tree->value = -search(tree_, level + 1, depth);
+        if (two_candidate_output && tree_ == treea && level == 0) {
+            if (root_candidate_count == 0 ||
+                tree->value > root_candidate_values[0]) {
+                if (root_candidate_count > 0) {
+                    root_candidate_values[1] = root_candidate_values[0];
+                    copy_move(root_candidate_moves[0],
+                        root_candidate_moves[1]);
+                }
+                root_candidate_values[0] = tree->value;
+                copy_move(tree->curr_move, root_candidate_moves[0]);
+                if (root_candidate_count < 2)
+                    root_candidate_count++;
+            } else if (root_candidate_count < 2 ||
+                tree->value > root_candidate_values[1]) {
+                root_candidate_values[1] = tree->value;
+                copy_move(tree->curr_move, root_candidate_moves[1]);
+                if (root_candidate_count < 2)
+                    root_candidate_count++;
+            }
+        }
         if (!newpv)
             ntree->bl_len = 0;
         newpv = 1;
@@ -1400,6 +1450,10 @@ int main(int argc, char *argv[]) {
 	} else if (!strcmp(argv[1], "go-uci")) {
             gmode = GO;
             uci_output = 1;
+	} else if (!strcmp(argv[1], "go-two")) {
+            gmode = GO;
+            uci_output = 1;
+            two_candidate_output = 1;
 	} else if (!strcmp(argv[1], "eval")) {
             gmode = EVAL;
         } else {
