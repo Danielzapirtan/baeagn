@@ -1,0 +1,118 @@
+name: Chess Two Pass
+
+on:
+  workflow_dispatch:
+    inputs:
+      game_index:
+        description: Zero-based index in the Chess.com games-to-move list
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  first-search:
+    name: First 15,000-second search
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc jq
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install chess position helper
+        run: python -m pip install python-chess
+
+      - name: Fetch position and search
+        env:
+          GAME_INDEX: ${{ inputs.game_index }}
+        run: |
+          set -eu
+          case "$GAME_INDEX" in
+            ''|*[!0-9]*) echo "game_index must be a non-negative integer" >&2; exit 2 ;;
+          esac
+
+          fisher=false sh bin/dlpgn.sh "$GAME_INDEX" >game-fetch.log
+          test -s start.fen
+          cp start.fen initial.fen
+          _ICCF=0 _NOEDIT=2 _CHESS960=0 sh bin/build.sh
+
+          set +e
+          ulimit -t 15000
+          ./baeagn go-uci >first-search.log 2>&1
+          engine_status=$?
+          set -e
+          if [ "$engine_status" -ne 0 ] && [ "$engine_status" -ne 152 ]; then
+            cat first-search.log
+            exit "$engine_status"
+          fi
+
+          best_move=$(sed -n 's/^BESTMOVE //p' first-search.log | tail -n 1)
+          if [ -z "$best_move" ] || [ "$best_move" = none ]; then
+            cat first-search.log
+            echo "No best move was emitted by the first search" >&2
+            exit 1
+          fi
+          python bin/apply_uci.py initial.fen "$best_move" >next.fen
+          test -s next.fen
+
+      - name: Save resulting position
+        uses: actions/upload-artifact@v4
+        with:
+          name: next-position
+          path: |
+            initial.fen
+            next.fen
+            first-search.log
+          if-no-files-found: error
+
+  second-search:
+    name: Second 15,000-second search
+    needs: first-search
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download resulting position
+        uses: actions/download-artifact@v4
+        with:
+          name: next-position
+
+      - name: Install dependencies and build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc
+          cp next.fen start.fen
+          _ICCF=0 _NOEDIT=2 _CHESS960=0 sh bin/build.sh
+
+      - name: Search resulting position
+        run: |
+          set +e
+          ulimit -t 15000
+          ./baeagn go >second-search.log 2>&1
+          engine_status=$?
+          set -e
+          if [ "$engine_status" -ne 0 ] && [ "$engine_status" -ne 152 ]; then
+            cat second-search.log
+            exit "$engine_status"
+          fi
+          tail -n 10 second-search.log
+
+      - name: Save second search output
+        uses: actions/upload-artifact@v4
+        with:
+          name: second-search-${{ inputs.game_index }}
+          path: second-search.log
+          if-no-files-found: error

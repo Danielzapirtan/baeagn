@@ -94,6 +94,8 @@ gh workflow run bench.yml
 
 It compiles the standard engine, runs one or more positions, and reports the resulting game and engine output. The workflow can also be started from the **Actions** tab in GitHub.
 
+Run `bash batch.sh two-pass` to dispatch a two-job analysis for each Chess.com game currently found. The first job searches for 15,000 CPU seconds, applies the engine's best move, and passes the resulting FEN to a second job for another 15,000 seconds. The workflow must exist on the default branch and the selected Git ref must be pushed. `bash batch.sh` (or `bash batch.sh legacy`) keeps the existing batch behavior.
+
 `bin/dlpgn.sh` and `bin/ore.sh` are tailored to the repository owner's Chess.com account and GitHub setup. Review their account names, paths, credentials, and workflow settings before adapting them for another environment.
 
 ## License

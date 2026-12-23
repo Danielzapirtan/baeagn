@@ -2,6 +2,43 @@
 
 set -e
 
+MODE=${1:-legacy}
+if [ "$MODE" = two-pass ]; then
+  SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+  cd "$SCRIPT_DIR"
+
+  export TZ=Europe/Bucharest
+  USERNAME=antoniudanielzapirtan
+  NPROCESSORS=4
+  url="https://api.chess.com/pub/player/$USERNAME/games/to-move"
+  curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 30 \
+    -A 'baeagn/1.0 (+https://github.com/Danielzapirtan/baeagn)' \
+    -H 'Accept: application/json' "$url" >"$HOME/games1.txt"
+  COUNT=$(jq -er '.games | length' "$HOME/games1.txt")
+  if [ "$COUNT" -eq 0 ]; then
+    echo "No games to process"
+    exit 0
+  fi
+
+  REF=$(git branch --show-current)
+  if [ -z "$REF" ]; then
+    echo "Cannot dispatch workflows from a detached HEAD" >&2
+    exit 1
+  fi
+  for ((game_index = 0; game_index < COUNT; game_index++)); do
+    gh workflow run two-pass.yml --ref "$REF" \
+      --field "game_index=$game_index"
+    if (( (game_index + 1) % NPROCESSORS == 0 )); then
+      sleep 5
+    fi
+  done
+  echo "Dispatched two-pass analysis for $COUNT games"
+  exit 0
+elif [ "$MODE" != legacy ]; then
+  echo "Usage: bash batch.sh [legacy|two-pass]" >&2
+  exit 2
+fi
+
 cd $HOME/code/*/baeagn
 
 export TZ=Europe/Bucharest

@@ -179,6 +179,27 @@ typedef enum {
 
 MODES gmode = NONE;
 s5 exit_code = 0;
+static int uci_output = 0;
+
+static void show_uci_move(MOVE move, BOARD board, int side_to_move)
+{
+    int from_rank = side_to_move ? 8 - move[0] : move[0] + 1;
+    int to_rank = side_to_move ? 8 - move[2] : move[2] + 1;
+
+    printf("BESTMOVE %c%d%c%d",
+        'a' + move[1], from_rank, 'a' + move[3], to_rank);
+    if (board[move[0]][move[1]] == _WP &&
+        move[0] == 6 && move[2] == 7) {
+        switch (abs(move[4])) {
+        case 2: putchar('n'); break;
+        case 3: putchar('b'); break;
+        case 4: putchar('r'); break;
+        case 5: putchar('q'); break;
+        default: break;
+        }
+    }
+    putchar('\n');
+}
 
 int analysis(void)
 {
@@ -266,6 +287,13 @@ int analysis(void)
 		fflush(stdout);
 	}
 	copy_move(tree->best_line[0], best_move);
+	if (uci_output && gmode == GO) {
+	    if (tree->bl_len > 0)
+	        show_uci_move(best_move, start, stm % 2);
+	    else
+	        puts("BESTMOVE none");
+	    fflush(stdout);
+	}
     }
     if (gmode == ANALYSIS) {
         exit_code = 0;
@@ -1369,6 +1397,9 @@ int main(int argc, char *argv[]) {
             gmode = ANALYSIS;
 	} else if (!strcmp(argv[1], "go")) {
             gmode = GO;
+	} else if (!strcmp(argv[1], "go-uci")) {
+            gmode = GO;
+            uci_output = 1;
 	} else if (!strcmp(argv[1], "eval")) {
             gmode = EVAL;
         } else {
@@ -1387,10 +1418,13 @@ void warn(const char *msg)
 
 void parse_fen(BOARD board) {
   FILE *f;
+  char castling[8] = "";
+  char en_passant[3] = "";
   int x = 1;
   int y = 8;
   int ch;
   int pp;
+  memset(board, 0, sizeof(BOARD));
   f = fopen("start.fen", "r");
   if (!f)
     warn("warn in parse_fen"); // Make sure 'warn' is defined
@@ -1443,7 +1477,6 @@ void parse_fen(BOARD board) {
 
 end:
   ch = fgetc(f);
-  fclose(f);
   // Update stm based on the character read from FEN
   if (ch == 'w')
     stm = 0;
@@ -1452,6 +1485,17 @@ end:
   else {
       warn("Cannot set `stm' variable");
   }
+  if (fscanf(f, "%7s", castling) == 1) {
+      board[8][0] = strchr(castling, 'Q') != NULL;
+      board[8][1] = strchr(castling, 'K') != NULL;
+      board[8][2] = strchr(castling, 'q') != NULL;
+      board[8][3] = strchr(castling, 'k') != NULL;
+  }
+  board[8][4] = -1;
+  if (fscanf(f, "%2s", en_passant) == 1 &&
+      en_passant[0] >= 'a' && en_passant[0] <= 'h')
+      board[8][4] = en_passant[0] - 'a';
+  fclose(f);
 }
 
 void parse_pgn(void)
