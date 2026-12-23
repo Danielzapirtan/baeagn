@@ -1,7 +1,7 @@
 name: Chess Two Pass (150s)
 
 env:
-  CPU_SECONDS: 150
+  CPU_SECONDS: 1500
 
 on:
   workflow_dispatch:
