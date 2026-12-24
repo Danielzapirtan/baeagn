@@ -6,19 +6,24 @@ env:
 on:
   workflow_dispatch:
     inputs:
-      game_index:
-        description: Zero-based index in the Chess.com games-to-move list
+      game_indices:
+        description: JSON array of up to four zero-based Chess.com game indices
         required: true
         type: string
+        default: "[0]"
 
 permissions:
   contents: read
 
 jobs:
   root-candidates:
-    name: Find two root candidates
+    name: Find two root candidates (game ${{ matrix.game_index }})
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        game_index: ${{ fromJSON(inputs.game_indices) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -38,9 +43,16 @@ jobs:
 
       - name: Search root and record two candidates
         env:
-          GAME_INDEX: ${{ inputs.game_index }}
+          GAME_INDEX: ${{ matrix.game_index }}
+          GAME_INDICES: ${{ inputs.game_indices }}
         run: |
           set -eu
+          if ! jq -e 'type == "array" and length >= 1 and length <= 4 and
+                      all(.[]; type == "number" and . >= 0 and floor == .)' \
+            <<<"$GAME_INDICES" >/dev/null; then
+            echo "game_indices must be a JSON array of one to four non-negative integers" >&2
+            exit 2
+          fi
           case "$GAME_INDEX" in
             ''|*[!0-9]*) echo "game_index must be a non-negative integer" >&2; exit 2 ;;
           esac
@@ -82,11 +94,12 @@ jobs:
           printf '%s\n' "$score_2" >candidate-2.score
           printf 'Root candidate 1: %s (%s)\nRoot candidate 2: %s (%s)\n' \
             "$candidate_1" "$score_1" "$candidate_2" "$score_2"
+          tail -n 5 root-search.log
 
       - name: Save root candidates
         uses: actions/upload-artifact@v4
         with:
-          name: root-candidates
+          name: root-candidates-${{ matrix.game_index }}
           path: |
             initial.fen
             candidate-1.uci
@@ -98,10 +111,14 @@ jobs:
           if-no-files-found: error
 
   opponent-reply:
-    name: Search opponent reply to candidate 1
+    name: Search opponent reply (game ${{ matrix.game_index }})
     needs: root-candidates
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        game_index: ${{ fromJSON(inputs.game_indices) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -109,7 +126,7 @@ jobs:
       - name: Download root candidates
         uses: actions/download-artifact@v4
         with:
-          name: root-candidates
+          name: root-candidates-${{ matrix.game_index }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -153,7 +170,7 @@ jobs:
       - name: Save opponent reply position
         uses: actions/upload-artifact@v4
         with:
-          name: after-opponent-reply
+          name: after-opponent-reply-${{ matrix.game_index }}
           path: |
             initial.fen
             candidate-1.uci
@@ -167,10 +184,14 @@ jobs:
           if-no-files-found: error
 
   our-continuation:
-    name: Search our continuation
+    name: Search our continuation (game ${{ matrix.game_index }})
     needs: opponent-reply
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        game_index: ${{ fromJSON(inputs.game_indices) }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -178,7 +199,7 @@ jobs:
       - name: Download opponent reply position
         uses: actions/download-artifact@v4
         with:
-          name: after-opponent-reply
+          name: after-opponent-reply-${{ matrix.game_index }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -223,7 +244,7 @@ jobs:
       - name: Save continuation
         uses: actions/upload-artifact@v4
         with:
-          name: variation-leaf
+          name: variation-leaf-${{ matrix.game_index }}
           path: |
             initial.fen
             candidate-1.uci
@@ -239,14 +260,18 @@ jobs:
           if-no-files-found: error
 
   compare-leaves:
-    name: Compare leaves and choose root move
+    name: Compare leaves (game ${{ matrix.game_index }})
     needs: our-continuation
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        game_index: ${{ fromJSON(inputs.game_indices) }}
     steps:
       - name: Download variation leaf
         uses: actions/download-artifact@v4
         with:
-          name: variation-leaf
+          name: variation-leaf-${{ matrix.game_index }}
 
       - name: Compare from the opponent's perspective
         run: |
