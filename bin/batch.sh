@@ -9,7 +9,7 @@ if [ "$MODE" = four-pass ]; then
 
   export TZ=Europe/Bucharest
   USERNAME=antoniudanielzapirtan
-  NPROCESSORS=4
+  WORKFLOW_SIZE=4
   url="https://api.chess.com/pub/player/$USERNAME/games/to-move"
   curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 30 \
     -A 'baeagn/1.0 (+https://github.com/Danielzapirtan/baeagn)' \
@@ -30,18 +30,32 @@ if [ "$MODE" = four-pass ]; then
     echo "Cannot dispatch workflows from a detached HEAD" >&2
     exit 1
   fi
-  [ $COUNT -lt 20 ] || COUNT=20
-  for ((game_index = 0; game_index < $COUNT; game_index++)); do
+  workflow_number=0
+  for ((start_index = 0; start_index < COUNT; start_index += WORKFLOW_SIZE)); do
+    game_count=$((COUNT - start_index))
+    if [ "$game_count" -gt "$WORKFLOW_SIZE" ]; then
+      game_count=$WORKFLOW_SIZE
+    fi
+
+    game_indices=
+    for ((offset = 0; offset < game_count; offset++)); do
+      if [ -n "$game_indices" ]; then
+        game_indices+=","
+      fi
+      game_indices+="$((start_index + offset))"
+    done
+
     gh workflow run four-pass.yml --ref "$REF" \
-      --field "game_index=$game_index"
-    if (( (game_index + 1) % NPROCESSORS == 0 )); then
+      --field "game_indices=[$game_indices]"
+    workflow_number=$((workflow_number + 1))
+    if (( workflow_number % 4 == 0 )); then
       sleep 5
     fi
   done
-  echo "Dispatched two-pass analysis for $COUNT games"
+  echo "Dispatched four-pass analysis for $COUNT games in $workflow_number workflows"
   exit 0
 elif [ "$MODE" != legacy ]; then
-  echo "Usage: bash batch.sh [legacy|two-pass]" >&2
+  echo "Usage: bash batch.sh [legacy|four-pass]" >&2
   exit 2
 fi
 
