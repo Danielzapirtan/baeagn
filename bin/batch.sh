@@ -31,7 +31,7 @@ if [ "$MODE" = four-pass ]; then
     exit 1
   fi
   workflow_number=0
-  for ((start_index = 13; start_index < COUNT; start_index += WORKFLOW_SIZE)); do
+  for ((start_index = 0; start_index < COUNT; start_index += WORKFLOW_SIZE)); do
     game_count=$((COUNT - start_index))
     if [ "$game_count" -gt "$WORKFLOW_SIZE" ]; then
       game_count=$WORKFLOW_SIZE
