@@ -57,6 +57,18 @@ mkdir -p anl
 
 The interactive editor can also use `start.pgn`; PGN parsing requires the `pgn-extract` command to be installed.
 
+## Running the Lichess bot
+
+From the repository root, run:
+
+```sh
+bin/lichess-run.sh
+```
+
+On first run this installs the official `lichess-bot` bridge under `~/.local/share/baeagn/lichess-bot`, builds Baeagn, and starts the bot. Enter the Lichess API token with the `bot:play` scope when prompted; the input is hidden and the token is not saved in the repository or config file. The generated config accepts casual standard blitz, rapid, and classical challenges, one game at a time, and does not initiate matchmaking. Stop the bot with `Ctrl+C`.
+
+The bridge runs Baeagn through its custom engine interface because Baeagn reads FEN positions from a file rather than implementing the UCI protocol. The local bot configuration is at `~/.local/share/baeagn/lichess-bot/config.yml`.
+
 ## Android app
 
 The repository also contains an Android Studio project in `app/`. Open the repository root in Android Studio with the Android SDK and NDK installed, then build or run the `app` configuration. From a configured command line:
