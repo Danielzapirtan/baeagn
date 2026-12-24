@@ -36,7 +36,7 @@ def _search_time(board: chess.Board, limit: Limit) -> float:
 
     if isinstance(clock, (int, float)):
         inc = increment if isinstance(increment, (int, float)) else 0.0
-        return min(6.0, max(0.2, float(clock) / 30.0 + float(inc) * 0.8))
+        return min(240.0, max(0.2, float(clock) / 30.0 + float(inc) * 0.8))
 
     return 3.0
 
