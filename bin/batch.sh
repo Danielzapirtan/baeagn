@@ -3,7 +3,7 @@
 set -e
 
 MODE=${1:-legacy}
-if [ "$MODE" = two-pass ]; then
+if [ "$MODE" = four-pass ]; then
   SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
   cd "$SCRIPT_DIR"
 
