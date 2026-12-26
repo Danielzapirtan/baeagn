@@ -1,7 +1,7 @@
 name: Chess Four Pass (Multiplexed)
 
 env:
-  CPU_SECONDS: 1500
+  CPU_SECONDS: 300
 
 on:
   workflow_dispatch:
