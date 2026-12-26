@@ -3,9 +3,15 @@
 set -e
 
 MODE=${1:-legacy}
-if [ "$MODE" = four-pass ]; then
+if [ "$MODE" = four-pass ] || [ "$MODE" = four-pass-previous ]; then
   SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
   cd "$SCRIPT_DIR"
+
+  if [ "$MODE" = four-pass ]; then
+    WORKFLOW=four-pass-multiplex.yml
+  else
+    WORKFLOW=four-pass.yml
+  fi
 
   export TZ=Europe/Bucharest
   USERNAME=antoniudanielzapirtan
@@ -45,17 +51,17 @@ if [ "$MODE" = four-pass ]; then
       game_indices+="$((start_index + offset))"
     done
 
-    gh workflow run four-pass.yml --ref "$REF" \
+    gh workflow run "$WORKFLOW" --ref "$REF" \
       --field "game_indices=[$game_indices]"
     workflow_number=$((workflow_number + 1))
     if (( workflow_number % 4 == 0 )); then
       sleep 5
     fi
   done
-  echo "Dispatched four-pass analysis for $COUNT games in $workflow_number workflows"
+  echo "Dispatched $MODE analysis for $COUNT games in $workflow_number workflows"
   exit 0
 elif [ "$MODE" != legacy ]; then
-  echo "Usage: bash batch.sh [legacy|four-pass]" >&2
+  echo "Usage: bash batch.sh [legacy|four-pass|four-pass-previous]" >&2
   exit 2
 fi
 

@@ -1,0 +1,148 @@
+name: Chess Four Pass (Multiplexed)
+
+env:
+  CPU_SECONDS: 21000
+
+on:
+  workflow_dispatch:
+    inputs:
+      game_indices:
+        description: JSON array of up to four zero-based Chess.com game indices
+        required: true
+        type: string
+        default: "[0]"
+
+permissions:
+  contents: read
+
+jobs:
+  root-candidates:
+    name: Find root candidates for up to four games
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc jq
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install chess position helper
+        run: python -m pip install python-chess
+
+      - name: Search root candidates
+        env:
+          GAME_INDICES: ${{ inputs.game_indices }}
+        run: bash bin/four-pass-multiplex.sh root-candidates
+
+      - name: Save root candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: root-candidates
+          path: games/
+          if-no-files-found: error
+
+  opponent-reply:
+    name: Search opponent replies for up to four games
+    needs: root-candidates
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download root candidates
+        uses: actions/download-artifact@v4
+        with:
+          name: root-candidates
+          path: games/
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install chess position helper
+        run: python -m pip install python-chess
+
+      - name: Search opponent replies
+        env:
+          GAME_INDICES: ${{ inputs.game_indices }}
+        run: bash bin/four-pass-multiplex.sh opponent-reply
+
+      - name: Save opponent reply positions
+        uses: actions/upload-artifact@v4
+        with:
+          name: opponent-replies
+          path: games/
+          if-no-files-found: error
+
+  our-continuation:
+    name: Search continuations for up to four games
+    needs: opponent-reply
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download opponent reply positions
+        uses: actions/download-artifact@v4
+        with:
+          name: opponent-replies
+          path: games/
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install chess position helper
+        run: python -m pip install python-chess
+
+      - name: Search continuations
+        env:
+          GAME_INDICES: ${{ inputs.game_indices }}
+        run: bash bin/four-pass-multiplex.sh our-continuation
+
+      - name: Save variation leaves
+        uses: actions/upload-artifact@v4
+        with:
+          name: variation-leaves
+          path: games/
+          if-no-files-found: error
+
+  compare-leaves:
+    name: Compare leaves for up to four games
+    needs: our-continuation
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download variation leaves
+        uses: actions/download-artifact@v4
+        with:
+          name: variation-leaves
+          path: games/
+
+      - name: Compare leaves
+        env:
+          GAME_INDICES: ${{ inputs.game_indices }}
+        run: bash bin/four-pass-multiplex.sh compare-leaves
+
+      - name: Save final four-pass logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: four-pass-results
+          path: games/
+          if-no-files-found: warn
