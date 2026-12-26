@@ -69,6 +69,7 @@ run_game() {
       tail -n 5 root-search.log
       ;;
     opponent-reply)
+      cat game-fetch.log
       candidate_1=$(cat candidate-1.uci)
       python "$ROOT_DIR/bin/apply_uci.py" initial.fen "$candidate_1" >after-candidate-1.fen
       cp after-candidate-1.fen start.fen
@@ -101,6 +102,7 @@ run_game() {
       tail -n 5 opponent-search.log
       ;;
     our-continuation)
+      cat game-fetch.log
       cp after-reply.fen start.fen
       ln -s "$ROOT_DIR/baeagn.c" baeagn.c
       trap 'rm -- baeagn.c' EXIT
@@ -133,6 +135,7 @@ run_game() {
       tail -n 5 our-search.log
       ;;
     compare-leaves)
+      cat game-fetch.log
       candidate_1=$(cat candidate-1.uci)
       candidate_2=$(cat candidate-2.uci)
       opponent_reply=$(cat opponent-reply.uci)
