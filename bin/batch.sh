@@ -26,6 +26,7 @@ if [ "$MODE" = four-pass ] || [ "$MODE" = four-pass-previous ]; then
     exit 0
   fi
   WORKFLOW_LIMIT=18
+  [ "$MODE" = four-pass ] && WORKFLOW_LIMIT=72
   if [ "$COUNT" -gt "$WORKFLOW_LIMIT" ]; then
     echo "Found $COUNT games; limiting this batch to the first $WORKFLOW_LIMIT"
     COUNT=$WORKFLOW_LIMIT
