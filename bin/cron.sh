@@ -7,6 +7,7 @@ while true; do
 		if test -f cancelcron.txt; then
 			exit
 		fi
+		sleep 60
 	done
-done
+done &>$HOME/cron-lichess.txt &
 
