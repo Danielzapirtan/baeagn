@@ -1,0 +1,40 @@
+name: Lichess Baeagn Bot
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lichess-baeagn-bot
+  cancel-in-progress: false
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Run Baeagn on Lichess
+        env:
+          LICHESS_BOT_TOKEN: ${{ secrets.LICHESS_BOT_TOKEN }}
+        run: |
+          set +e
+          timeout --signal=TERM --kill-after=30s 350m bash bin/lichess-run.sh
+          status=$?
+          set -e
+          if [ "$status" -eq 124 ]; then
+            echo "Scheduled bot session reached its 350-minute limit."
+            exit 0
+          fi
+          exit "$status"
