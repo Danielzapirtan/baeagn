@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-BOT_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/baeagn/lichess-bot"
+BOT_HOME="/home/runner/.local/share/baeagn/lichess-bot"
 
 if [[ ! -d "$BOT_HOME" ]]; then
     mkdir -p "$(dirname "$BOT_HOME")"
