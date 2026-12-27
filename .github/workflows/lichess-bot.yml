@@ -2,7 +2,8 @@ name: Lichess Baeagn Bot
 
 on:
   schedule:
-    - cron: '10 12 * * *'
+    - cron: '15 12 * * *'
+    - cron: '15 14 * * *'
 
   workflow_dispatch:
 
