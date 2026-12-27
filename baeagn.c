@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 
 #include <assert.h>
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -213,6 +214,258 @@ static void show_uci_move(MOVE move, BOARD board, int side_to_move)
     printf("BESTMOVE %s\n", buf);
 }
 
+static int book_move_from_san(BOARD board, int black_to_move, char *notation,
+    MOVE result)
+{
+    MOVELIST movelist;
+    MOVEINDEX move_count;
+    MOVEINDEX i;
+    int piece = _WP;
+    int target_file;
+    int target_rank;
+    int from_file = -1;
+    int from_rank = -1;
+    int is_capture = 0;
+    int promotion = 0;
+    int matches = 0;
+    char *p = notation;
+    size_t len;
+
+    while (isdigit((unsigned char) *p))
+        p++;
+    while (*p == '.')
+        p++;
+    if (!*p || !strcmp(p, "e.p.") || !strcmp(p, "ep"))
+        return 0;
+    notation = p;
+
+    len = strlen(notation);
+    while (len && strchr("+#?!", notation[len - 1]))
+        notation[--len] = '\0';
+    if (!len)
+        return 0;
+
+    if (!strcmp(notation, "O-O") || !strcmp(notation, "0-0") ||
+        !strcmp(notation, "O-O-O") || !strcmp(notation, "0-0-0")) {
+        int king_side = strlen(notation) == 3;
+        move_count = gendeep(board, movelist, 0);
+        for (i = 0; i < move_count; i++) {
+            MOVE move;
+            copy_move(movelist[i], move);
+            if (move[0] == 0 && move[1] == 4 && move[2] == 0 &&
+                move[3] == (king_side ? 6 : 2)) {
+                copy_move(move, result);
+                matches++;
+            }
+        }
+        return matches == 1;
+    }
+
+    char *equals = strchr(notation, '=');
+    if (equals) {
+        if (equals[1] == 'N' || equals[1] == 'n')
+            promotion = _WN;
+        else if (equals[1] == 'B' || equals[1] == 'b')
+            promotion = _WB;
+        else if (equals[1] == 'R' || equals[1] == 'r')
+            promotion = _WR;
+        else if (equals[1] == 'Q' || equals[1] == 'q')
+            promotion = _WQ;
+        else
+            return 0;
+        if (equals[2])
+            return 0;
+        *equals = '\0';
+        len = (size_t)(equals - notation);
+    }
+    if (len < 2)
+        return 0;
+
+    char *destination = notation + len - 2;
+    if (destination[0] < 'a' || destination[0] > 'h' ||
+        destination[1] < '1' || destination[1] > '8')
+        return 0;
+    target_file = destination[0] - 'a';
+    target_rank = black_to_move ? '8' - destination[1] :
+        destination[1] - '1';
+    *destination = '\0';
+
+    if (*notation == 'N' || *notation == 'B' || *notation == 'R' ||
+        *notation == 'Q' || *notation == 'K') {
+        switch (*notation++) {
+        case 'N': piece = _WN; break;
+        case 'B': piece = _WB; break;
+        case 'R': piece = _WR; break;
+        case 'Q': piece = _WQ; break;
+        case 'K': piece = _WK; break;
+        }
+    }
+    for (p = notation; *p; p++) {
+        if (*p == 'x') {
+            if (is_capture)
+                return 0;
+            is_capture = 1;
+        } else if (*p >= 'a' && *p <= 'h') {
+            if (from_file >= 0)
+                return 0;
+            from_file = *p - 'a';
+        } else if (*p >= '1' && *p <= '8') {
+            if (from_rank >= 0)
+                return 0;
+            from_rank = black_to_move ? '8' - *p : *p - '1';
+        } else {
+            return 0;
+        }
+    }
+
+    move_count = gendeep(board, movelist, 0);
+    for (i = 0; i < move_count; i++) {
+        MOVE move;
+        int captured;
+        copy_move(movelist[i], move);
+        if (board[move[0]][move[1]] != piece ||
+            move[2] != target_rank || move[3] != target_file ||
+            (from_file >= 0 && move[1] != from_file) ||
+            (from_rank >= 0 && move[0] != from_rank))
+            continue;
+        captured = board[move[2]][move[3]] < 0 ||
+            (piece == _WP && move[1] != move[3]);
+        if (captured != is_capture ||
+            (promotion && abs(move[4]) != promotion))
+            continue;
+        copy_move(move, result);
+        matches++;
+    }
+    return matches == 1;
+}
+
+static int book_same_position(BOARD first, BOARD second)
+{
+    int y;
+    int x;
+    for (y = 0; y < 8; y++)
+    for (x = 0; x < 8; x++)
+        if (first[y][x] != second[y][x])
+            return 0;
+    return 1;
+}
+
+static int book_select_move(BOARD position, MOVE selected)
+{
+    const char *filename = stm ? "bookb.bob" : "bookw.bob";
+    FILE *file = fopen(filename, "r");
+    char *line = NULL;
+    size_t line_capacity = 0;
+    ssize_t line_length;
+    int found = 0;
+
+    if (!file)
+        return 0;
+    while (!found && (line_length = getline(&line, &line_capacity, file)) >= 0) {
+        char *first;
+        char *second;
+        char *begin = line;
+        char *path_token;
+        char *path_state;
+        char *saveptr;
+        BOARD path_board;
+        int path_side = 0;
+        MOVE book_moves[_MAXINDEX];
+        int weights[_MAXINDEX];
+        MOVEINDEX count = 0;
+        int weight_sum = 0;
+        int valid = 1;
+
+        (void) line_length;
+        while (isspace((unsigned char)*begin))
+            begin++;
+        if (*begin == '#' || !*begin)
+            continue;
+        first = strstr(begin, "//");
+        if (!first)
+            continue;
+        second = strstr(first + 2, "//");
+        if (!second)
+            continue;
+        *first = '\0';
+        *second = '\0';
+
+        copy_board(*get_init(), path_board);
+        path_board[8][4] = -1;
+        path_state = begin;
+        for (path_token = strtok_r(path_state, " \t\r\n", &saveptr);
+             path_token; path_token = strtok_r(NULL, " \t\r\n", &saveptr)) {
+            MOVE move;
+            char *san = path_token;
+            while (isdigit((unsigned char)*san))
+                san++;
+            while (*san == '.')
+                san++;
+            if (!*san)
+                continue;
+            if (!book_move_from_san(path_board, path_side, path_token, move)) {
+                valid = 0;
+                break;
+            }
+            BOARD next_board;
+            makemove(path_board, move, next_board);
+            copy_board(next_board, path_board);
+            path_side = 1 - path_side;
+        }
+        if (!valid || path_side != stm ||
+            !book_same_position(path_board, position))
+            continue;
+
+        saveptr = NULL;
+        for (char *entry = strtok_r(first + 2, " \t\r\n", &saveptr);
+             entry; entry = strtok_r(NULL, " \t\r\n", &saveptr)) {
+            char *open = strchr(entry, '(');
+            char *close = open ? strchr(open + 1, ')') : NULL;
+            int weight = 0;
+            MOVE move;
+            if (!open || !close || close[1] || close - open != 5 ||
+                count >= _MAXINDEX) {
+                valid = 0;
+                break;
+            }
+            for (char *digit = open + 1; digit < close; digit++) {
+                if (!isdigit((unsigned char)*digit)) {
+                    valid = 0;
+                    break;
+                }
+                weight = weight * 10 + (*digit - '0');
+            }
+            if (!valid)
+                break;
+            *open = '\0';
+            if (!book_move_from_san(position, stm, entry, move)) {
+                valid = 0;
+                break;
+            }
+            weights[count] = weight ? weight : 10000;
+            weight_sum += weights[count];
+            copy_move(move, book_moves[count]);
+            count++;
+        }
+        if (!valid || !count || weight_sum != 10000)
+            continue;
+
+        int choice = rand() % 10000;
+        int cumulative = 0;
+        for (MOVEINDEX i = 0; i < count; i++) {
+            cumulative += weights[i];
+            if (choice < cumulative) {
+                copy_move(book_moves[i], selected);
+                found = 1;
+                break;
+            }
+        }
+    }
+    free(line);
+    fclose(file);
+    return found;
+}
+
 int analysis(void)
 {
     BOARD aux;
@@ -238,6 +491,18 @@ int analysis(void)
 //    copy_board(*get_init(), start);
 //    save(start);
 #endif
+    if (gmode == GO && !two_candidate_output &&
+        book_select_move(start, best_move)) {
+        if (uci_output) {
+            show_uci_move(best_move, start, stm % 2);
+            puts("BESTSCORE 0");
+        } else {
+            show_move(best_move, start, stm % 2, buf);
+            puts(buf);
+        }
+        fflush(stdout);
+        return 0;
+    }
     if (gmode == ANALYSIS)
         show_board(start, stdout);
     static TREE treea_static[_MAXLEVEL];
