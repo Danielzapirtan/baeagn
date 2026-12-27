@@ -128,7 +128,6 @@ matchmaking:
   challenge_variant: standard
   challenge_timeout: 3
   challenge_initial_time:
-  - 7200
   - 1500
   - 180
   challenge_increment:
