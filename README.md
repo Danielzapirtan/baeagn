@@ -69,6 +69,12 @@ On first run this installs the official `lichess-bot` bridge under `~/.local/sha
 
 The bridge runs Baeagn through its custom engine interface because Baeagn reads FEN positions from a file rather than implementing the UCI protocol. The local bot configuration is at `~/.local/share/baeagn/lichess-bot/config.yml`.
 
+### Running the bot with GitHub Actions
+
+The **Lichess Baeagn Bot** workflow runs daily at 00:00 UTC for up to 350 minutes, including initial setup. It can also be started manually from the repository's **Actions** tab. Sessions run on temporary GitHub-hosted runners, so setup and dependency installation happen again each time; the workflow stops the bot at the session limit and does not keep it continuously online.
+
+Before the first run, add a repository Actions secret named `LICHESS_BOT_TOKEN` containing a Lichess API token with the `bot:play` scope. Create it under **Settings → Secrets and variables → Actions**. Do not put the token in workflow files, inputs, or logs. The workflow reuses `bin/lichess-run.sh` and the existing configuration: casual standard blitz, rapid, and classical challenges; one game at a time; no matchmaking.
+
 ## Android app
 
 The repository also contains an Android Studio project in `app/`. Open the repository root in Android Studio with the Android SDK and NDK installed, then build or run the `app` configuration. From a configured command line:
