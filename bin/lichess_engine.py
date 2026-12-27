@@ -2,6 +2,7 @@
 
 import logging
 import os
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -70,6 +71,12 @@ class Baeagn(ExampleEngine):
         lines = Queue()
         with tempfile.TemporaryDirectory(prefix="baeagn-lichess-") as work_dir:
             Path(work_dir, "start.fen").write_text(board.fen() + "\n", encoding="utf-8")
+            book_dir = Path(executable).resolve().parent
+            for book_name in ("bookw.bob", "bookb.bob"):
+                book_path = book_dir / book_name
+                if not book_path.is_file():
+                    raise RuntimeError(f"Opening book is missing: {book_path}")
+                shutil.copyfile(book_path, Path(work_dir, book_name))
             process = subprocess.Popen(
                 [executable, "go-uci"],
                 cwd=work_dir,
