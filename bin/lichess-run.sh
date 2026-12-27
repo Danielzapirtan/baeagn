@@ -25,6 +25,7 @@ fi
 )
 
 cp "$ROOT/bin/lichess_engine.py" "$BOT_HOME/homemade.py"
+cp "$ROOT/config.yml $BOT_HOME
 if [[ ! -f "$BOT_HOME/config.yml" ]]; then
     cp "$BOT_HOME/config.yml.default" "$BOT_HOME/config.yml"
     "$BOT_HOME/venv/bin/python" - "$BOT_HOME/config.yml" "$BOT_HOME" <<'PY'
