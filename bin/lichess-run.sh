@@ -5,7 +5,7 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 BOT_HOME="/home/runner/.local/share/baeagn/lichess-bot"
 
 if [[ ! -d "$BOT_HOME" ]]; then
-    mkdir -p "$(dirname \"$BOT_HOME\")"
+    mkdir -p "$(dirname "$BOT_HOME")"
     git clone --depth 1 https://github.com/lichess-bot-devs/lichess-bot.git "$BOT_HOME"
 elif [[ ! -f "$BOT_HOME/lichess-bot.py" ]]; then
     echo "Existing Lichess bot directory is incomplete: $BOT_HOME" >&2
