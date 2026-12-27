@@ -86,7 +86,7 @@ fake_think_time: false
 rate_limiting_delay: 0
 move_overhead: 2000
 max_takebacks_accepted: 0
-quit_after_all_games_finish: false
+quit_after_all_games_finish: true
 correspondence:
   move_time: 60
   checkin_period: 300

@@ -29,12 +29,66 @@ jobs:
         env:
           LICHESS_BOT_TOKEN: ${{ secrets.LICHESS_BOT_TOKEN }}
         run: |
-          set +e
-          timeout --signal=TERM --kill-after=30s 350m bash bin/lichess-run.sh
-          status=$?
-          set -e
-          if [ "$status" -eq 124 ]; then
-            echo "Scheduled bot session reached its 350-minute limit."
-            exit 0
-          fi
-          exit "$status"
+          python3 - <<'PY'
+          import os
+          import signal
+          import subprocess
+          import sys
+          import time
+
+          SOFT_LIMIT = 5 * 3600               # 5h: stop accepting new games, finish current game
+          HARD_LIMIT = 5 * 3600 + 50 * 60     # 5h50m: hard stop limit
+          KILL_GRACE = 30                     # Reserve final 30s for SIGTERM -> SIGKILL
+
+          start = time.monotonic()
+          soft_deadline = start + SOFT_LIMIT
+          hard_deadline = start + HARD_LIMIT
+          term_deadline = hard_deadline - KILL_GRACE
+
+          proc = subprocess.Popen(
+              ["bash", "bin/lichess-run.sh"],
+              start_new_session=True,
+          )
+
+          def forward_term(signum, _frame):
+              try:
+                  os.killpg(proc.pid, signum)
+              except ProcessLookupError:
+                  pass
+
+          signal.signal(signal.SIGTERM, forward_term)
+
+          def stop_group():
+              try:
+                  os.killpg(proc.pid, signal.SIGTERM)
+              except ProcessLookupError:
+                  return
+              try:
+                  proc.wait(timeout=max(0.0, hard_deadline - time.monotonic()))
+              except subprocess.TimeoutExpired:
+                  try:
+                      os.killpg(proc.pid, signal.SIGKILL)
+                  except ProcessLookupError:
+                      pass
+                  proc.wait()
+
+          try:
+              rc = proc.wait(timeout=max(0.0, soft_deadline - time.monotonic()))
+              sys.exit(rc)
+          except subprocess.TimeoutExpired:
+              print("Bot reached 5h limit; sending SIGINT to finish the current game gracefully.", flush=True)
+              try:
+                  # Signal only the main lichess-bot process so an active baeagn search isn't killed mid-move.
+                  os.kill(proc.pid, signal.SIGINT)
+              except ProcessLookupError:
+                  sys.exit(proc.wait())
+
+          try:
+              rc = proc.wait(timeout=max(0.0, term_deadline - time.monotonic()))
+              print(f"Bot stopped after the 5h soft limit (exit code {rc}).", flush=True)
+              sys.exit(0 if rc in (0, -signal.SIGINT) else rc)
+          except subprocess.TimeoutExpired:
+              print("Bot reached 5h50m limit; terminating process group.", flush=True)
+              stop_group()
+              sys.exit(0)
+          PY
