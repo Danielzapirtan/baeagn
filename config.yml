@@ -4,7 +4,7 @@ engine:
   dir: .
   name: Baeagn
   debug: false
-  working_dir: /home/daniel/.local/share/baeagn/lichess-bot
+  working_dir: /home/runner/.local/share/baeagn/lichess-bot
   protocol: homemade
   ponder: true
   polyglot:
