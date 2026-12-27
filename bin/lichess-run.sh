@@ -46,9 +46,9 @@ config["challenge"].update({
     "concurrency": 1,
     "variants": ["standard"],
     "time_controls": ["blitz", "rapid", "classical"],
-    "modes": ["casual"],
+    "modes": ["rated"],
 })
-config["matchmaking"]["allow_matchmaking"] = False
+config["matchmaking"]["allow_matchmaking"] = True
 
 with config_path.open("w", encoding="utf-8") as config_file:
     yaml.safe_dump(config, config_file, sort_keys=False)
