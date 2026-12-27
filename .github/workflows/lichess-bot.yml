@@ -36,7 +36,7 @@ jobs:
           import sys
           import time
 
-          SOFT_LIMIT = 5 * 3600               # 5h: stop accepting new games, finish current game
+          SOFT_LIMIT = 2 * 3600               # 5h: stop accepting new games, finish current game
           HARD_LIMIT = 5 * 3600 + 50 * 60     # 5h50m: hard stop limit
           KILL_GRACE = 30                     # Reserve final 30s for SIGTERM -> SIGKILL
 
