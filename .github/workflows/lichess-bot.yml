@@ -2,7 +2,8 @@ name: Lichess Baeagn Bot
 
 on:
   schedule:
-    - cron: '0 */3 * * *'
+    - cron: '0 0-20/5 * * *'
+    - cron: '30 2-17/5 * * *'
   workflow_dispatch:
 
 permissions:
@@ -36,7 +37,7 @@ jobs:
           import sys
           import time
 
-          SOFT_LIMIT = 2 * 3600               # 5h: stop accepting new games, finish current game
+          SOFT_LIMIT = 2 * 3600               # Stop accepting new games, finish current game
           HARD_LIMIT = 5 * 3600 + 50 * 60     # 5h50m: hard stop limit
           KILL_GRACE = 30                     # Reserve final 30s for SIGTERM -> SIGKILL
 
@@ -76,7 +77,7 @@ jobs:
               rc = proc.wait(timeout=max(0.0, soft_deadline - time.monotonic()))
               sys.exit(rc)
           except subprocess.TimeoutExpired:
-              print("Bot reached 5h limit; sending SIGINT to finish the current game gracefully.", flush=True)
+              print("Bot reached 2h soft limit; sending SIGINT to finish the current game gracefully.", flush=True)
               try:
                   # Signal only the main lichess-bot process so an active baeagn search isn't killed mid-move.
                   os.kill(proc.pid, signal.SIGINT)
@@ -85,7 +86,7 @@ jobs:
 
           try:
               rc = proc.wait(timeout=max(0.0, term_deadline - time.monotonic()))
-              print(f"Bot stopped after the 5h soft limit (exit code {rc}).", flush=True)
+              print(f"Bot stopped after the 2h soft limit (exit code {rc}).", flush=True)
               sys.exit(0 if rc in (0, -signal.SIGINT) else rc)
           except subprocess.TimeoutExpired:
               print("Bot reached 5h50m limit; terminating process group.", flush=True)

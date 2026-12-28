@@ -71,7 +71,7 @@ The bridge runs Baeagn through its custom engine interface because Baeagn reads 
 
 ### Running the bot with GitHub Actions
 
-The **Lichess Baeagn Bot** workflow runs daily at 00:00 UTC for up to 350 minutes, including initial setup. It can also be started manually from the repository's **Actions** tab. Sessions run on temporary GitHub-hosted runners, so setup and dependency installation happen again each time; the workflow stops the bot at the session limit and does not keep it continuously online.
+The **Lichess Baeagn Bot** workflow is scheduled at 00:00, 02:30, 05:00, 07:30, 10:00, 12:30, 15:00, 17:30, and 20:00 UTC daily; there is a four-hour gap between 20:00 and the next day's 00:00 run. It can also be started manually from the repository's **Actions** tab. Each run gives the bot a 2-hour soft limit to stop accepting games and finish the current game, with a 5h50 hard stop. Sessions run on temporary GitHub-hosted runners, so setup and dependency installation happen again each time; the workflow does not keep the bot continuously online.
 
 Before the first run, add a repository Actions secret named `LICHESS_BOT_TOKEN` containing a Lichess API token with the `bot:play` scope. Create it under **Settings → Secrets and variables → Actions**. Do not put the token in workflow files, inputs, or logs. The workflow reuses `bin/lichess-run.sh` and the existing configuration: casual standard blitz, rapid, and classical challenges; one game at a time; no matchmaking.
 
