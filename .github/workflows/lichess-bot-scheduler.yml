@@ -1,0 +1,31 @@
+name: Schedule Lichess Baeagn Bot
+
+on:
+  schedule:
+    # Every 150 minutes from 00:00 EET to 20:00 EET (EET = UTC+2)
+    # 00:00, 05:00, 10:00, 15:00, 20:00 EET -> 22:00, 03:00, 08:00, 13:00, 18:00 UTC
+    - cron: '0 3,8,13,18,22 * * *'
+    # 02:30, 07:30, 12:30, 17:30 EET -> 00:30, 05:30, 10:30, 15:30 UTC
+    - cron: '30 0,5,10,15 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: lichess-baeagn-bot-scheduler
+  cancel-in-progress: false
+
+jobs:
+  trigger-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger Lichess Baeagn Bot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.event.repository.default_branch || github.ref_name }}
+        run: |
+          gh workflow run lichess-bot.yml --repo "$REPO" --ref "$REF"
